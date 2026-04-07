@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 
 	ghcontext "github.com/github/github-mcp-server/pkg/context"
 	"github.com/github/github-mcp-server/pkg/github"
@@ -259,6 +260,14 @@ func InventoryFiltersForRequest(r *http.Request, builder *inventory.Builder) *in
 
 	if ghcontext.IsReadonly(ctx) {
 		builder = builder.WithReadOnly(true)
+	}
+
+	// Enable MCP Apps if the feature flag is present in the request headers
+	// or if insiders mode is active (insiders expands InsidersFeatureFlags).
+	headerFeatures := ghcontext.GetHeaderFeatures(ctx)
+	mcpApps := slices.Contains(headerFeatures, github.MCPAppsFeatureFlag) || ghcontext.IsInsidersMode(ctx)
+	if mcpApps {
+		builder = builder.WithMCPApps(true)
 	}
 
 	toolsets := ghcontext.GetToolsets(ctx)
